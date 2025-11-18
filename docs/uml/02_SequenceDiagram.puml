@@ -1,0 +1,142 @@
+@startuml ExcusasAPI_SequenceDiagrams
+
+title Excusas API - Diagramas de Secuencia
+
+' ==================== GENERAR EXCUSA ALEATORIA ====================
+autonumber
+participant Client
+participant ExcuseController
+participant ExcuseService
+participant FragmentRepository
+participant MemeRepository
+participant LawRepository
+
+== 1. Flujo: Generar Excusa Aleatoria ==
+
+Client ->> ExcuseController: GET /api/excuses/random?seed=12345&meme=true&ley=false
+activate ExcuseController
+
+ExcuseController ->> ExcuseService: generateRandom(12345, true, false, null)
+activate ExcuseService
+
+ExcuseService ->> ExcuseService: usedSeed = 12345
+ExcuseService ->> ExcuseService: random = new Random(12345)
+
+ExcuseService ->> FragmentRepository: findByTipo(CONTEXTO)
+activate FragmentRepository
+FragmentRepository -->> ExcuseService: List<Fragment> contextos
+deactivate FragmentRepository
+
+ExcuseService ->> ExcuseService: selectFragment(random, CONTEXTO, null)
+ExcuseService ->> ExcuseService: selectFragment(random, CAUSA, null)
+ExcuseService ->> ExcuseService: selectFragment(random, CONSECUENCIA, null)
+ExcuseService ->> ExcuseService: selectFragment(random, RECOMENDACION, null)
+
+ExcuseService ->> ExcuseService: construir texto completo
+
+ExcuseService ->> MemeRepository: findAll() [si conMeme=true]
+activate MemeRepository
+MemeRepository -->> ExcuseService: List<Meme>
+deactivate MemeRepository
+
+ExcuseService ->> ExcuseService: selectMeme(random, null)
+ExcuseService ->> ExcuseService: mapear meme a MemeDTO
+
+ExcuseService ->> ExcuseService: crear ExcuseResponse con todos los datos
+
+ExcuseService -->> ExcuseController: ExcuseResponse
+deactivate ExcuseService
+
+ExcuseController -->> Client: ResponseEntity.ok(ExcuseResponse)
+deactivate ExcuseController
+
+note over ExcuseService
+  Clave: Random(seed) hace que
+  con el mismo seed se seleccionen
+  los mismos fragmentos y memes
+  (reproducibilidad garantizada)
+end note
+
+== 2. Flujo: Generar Excusa del Día ==
+
+Client ->> ExcuseController: GET /api/excuses/daily?meme=false&ley=true
+activate ExcuseController
+
+ExcuseController ->> ExcuseService: generateDaily(false, true, null)
+activate ExcuseService
+
+ExcuseService ->> ExcuseService: seed = LocalDate.now().toEpochDay()
+ExcuseService ->> ExcuseService: return generateRandom(seed, false, true, null)
+
+ExcuseService ->> FragmentRepository: findByTipo(CONTEXTO)
+ExcuseService ->> FragmentRepository: findByTipo(CAUSA)
+ExcuseService ->> FragmentRepository: findByTipo(CONSECUENCIA)
+ExcuseService ->> FragmentRepository: findByTipo(RECOMENDACION)
+
+ExcuseService ->> LawRepository: findAll() [si conLey=true]
+activate LawRepository
+LawRepository -->> ExcuseService: List<Law>
+deactivate LawRepository
+
+ExcuseService ->> ExcuseService: selectLaw(random)
+ExcuseService ->> ExcuseService: generarJustificacion(law)
+
+ExcuseService -->> ExcuseController: ExcuseResponse (con ley)
+deactivate ExcuseService
+
+ExcuseController -->> Client: ResponseEntity.ok(ExcuseResponse)
+deactivate ExcuseController
+
+note over ExcuseService
+  Todos los usuarios reciben la
+  misma excusa en la misma fecha
+  porque usan el mismo seed
+  (fecha actual)
+end note
+
+== 3. Flujo: CRUD Fragment (Create + Read) ==
+
+Client ->> FragmentController: POST /api/fragments\n{tipo: "CONTEXTO", texto: "..."}
+activate FragmentController
+
+FragmentController ->> FragmentService: create(fragment)
+activate FragmentService
+
+FragmentService ->> FragmentRepository: save(fragment)
+activate FragmentRepository
+FragmentRepository ->> FragmentRepository: INSERT into fragments
+FragmentRepository -->> FragmentService: Fragment(id=1, tipo, texto)
+deactivate FragmentRepository
+
+FragmentService ->> FragmentService: mapFragmentToDTO(fragment)
+FragmentService -->> FragmentController: FragmentDTO
+deactivate FragmentService
+
+FragmentController -->> Client: ResponseEntity.CREATED(FragmentDTO)
+deactivate FragmentController
+
+Client ->> FragmentController: GET /api/fragments/1
+activate FragmentController
+
+FragmentController ->> FragmentService: findById(1)
+activate FragmentService
+
+FragmentService ->> FragmentRepository: findById(1)
+activate FragmentRepository
+FragmentRepository -->> FragmentService: Optional<Fragment>
+deactivate FragmentRepository
+
+FragmentService ->> FragmentService: mapFragmentToDTO(fragment)
+FragmentService -->> FragmentController: Optional<FragmentDTO>
+deactivate FragmentService
+
+FragmentController -->> Client: ResponseEntity.ok(FragmentDTO)
+deactivate FragmentController
+
+note over FragmentService
+  Cada operación mapea la entidad
+  al DTO antes de retornar
+  (DTO pattern para API contracts)
+end note
+
+@enduml

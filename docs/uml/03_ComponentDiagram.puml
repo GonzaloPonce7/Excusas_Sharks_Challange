@@ -1,0 +1,127 @@
+@startuml ExcusasAPI_ComponentDiagram
+
+!define PRESENTATION_COLOR #E6F3FF
+!define APPLICATION_COLOR #FFE4E1
+!define DOMAIN_COLOR #F0FFF0
+!define INFRASTRUCTURE_COLOR #FFF8DC
+
+title Excusas API - Component Diagram (Capas de Arquitectura)
+
+skinparam component {
+    BackgroundColor<<presentation>> PRESENTATION_COLOR
+    BackgroundColor<<application>> APPLICATION_COLOR
+    BackgroundColor<<domain>> DOMAIN_COLOR
+    BackgroundColor<<infrastructure>> INFRASTRUCTURE_COLOR
+}
+
+package "Presentation Layer (Controllers)" <<presentation>> {
+    component [ExcuseController] as ExcuseCtrl
+    component [FragmentController] as FragmentCtrl
+    component [MemeController] as MemeCtrl
+    component [LawController] as LawCtrl
+    component [RoleController] as RoleCtrl
+    component [HealthController] as HealthCtrl
+}
+
+package "Application Layer (Services)" <<application>> {
+    component [ExcuseService] as ExcuseServ
+    component [FragmentService] as FragmentServ
+    component [MemeService] as MemeServ
+    component [LawService] as LawServ
+    component [RoleService] as RoleServ
+}
+
+package "Domain Layer (Entities + DTOs)" <<domain>> {
+    component [Fragment, Meme, Law, Role] as Entities
+    component [FragmentDTO, MemeDTO, LawDTO, RoleDTO] as DTOs
+    component [ExcuseResponse, HealthResponse] as Responses
+}
+
+package "Infrastructure Layer (Data Access)" <<infrastructure>> {
+    component [FragmentRepository] as FragmentRepo
+    component [MemeRepository] as MemeRepo
+    component [LawRepository] as LawRepo
+    component [RoleRepository] as RoleRepo
+    component [H2 Database] as DB
+}
+
+package "External Integrations" {
+    component [Spring Boot Framework]
+    component [Swagger/OpenAPI]
+}
+
+' ==================== RELATIONSHIPS ====================
+
+' Controllers -> Services
+ExcuseCtrl --> ExcuseServ : usa
+FragmentCtrl --> FragmentServ : usa
+MemeCtrl --> MemeServ : usa
+LawCtrl --> LawServ : usa
+RoleCtrl --> RoleServ : usa
+
+' Services -> Repositories
+ExcuseServ --> FragmentRepo : consulta
+ExcuseServ --> MemeRepo : consulta
+ExcuseServ --> LawRepo : consulta
+FragmentServ --> FragmentRepo : accede
+MemeServ --> MemeRepo : accede
+LawServ --> LawRepo : accede
+RoleServ --> RoleRepo : accede
+
+' Repositories -> Database
+FragmentRepo --> DB : persiste
+MemeRepo --> DB : persiste
+LawRepo --> DB : persiste
+RoleRepo --> DB : persiste
+
+' Domain Layer usage
+ExcuseServ --> Entities : utiliza
+ExcuseServ --> DTOs : mapea a
+FragmentServ --> Entities : mapea
+FragmentServ --> DTOs : devuelve
+MemeServ --> Entities : mapea
+MemeServ --> DTOs : devuelve
+LawServ --> Entities : mapea
+LawServ --> DTOs : devuelve
+RoleServ --> Entities : mapea
+RoleServ --> DTOs : devuelve
+
+' Controllers return Responses
+ExcuseCtrl --> Responses : retorna
+ExcuseCtrl --> DTOs : retorna
+FragmentCtrl --> DTOs : retorna
+MemeCtrl --> DTOs : retorna
+LawCtrl --> DTOs : retorna
+RoleCtrl --> DTOs : retorna
+HealthCtrl --> Responses : retorna
+
+' External frameworks
+ExcuseCtrl -.-> [Spring Boot Framework]
+[Swagger/OpenAPI] -.-> ExcuseCtrl
+[Swagger/OpenAPI] -.-> FragmentCtrl
+
+note right of "Presentation Layer (Controllers)"
+    Expone endpoints REST
+    Maneja HTTP requests/responses
+    Integración con Swagger UI
+end note
+
+note right of "Application Layer (Services)"
+    Lógica de negocio
+    Orquestación de operaciones
+    Mapeo Entity <-> DTO
+end note
+
+note right of "Domain Layer (Entities + DTOs)"
+    Entidades JPA (persistencia)
+    DTOs (transfer objects)
+    Modelos de respuesta
+end note
+
+note right of "Infrastructure Layer (Data Access)"
+    Repositorios (Spring Data JPA)
+    Acceso a datos
+    H2 Database (in-memory)
+end note
+
+@enduml

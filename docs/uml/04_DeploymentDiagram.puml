@@ -1,0 +1,83 @@
+@startuml ExcusasAPI_DeploymentDiagram
+
+title Excusas API - Deployment Diagram (Docker + Local)
+
+skinparam backgroundColor #FAFAFA
+
+' ==================== LOCAL DEVELOPMENT ====================
+node "Developer Machine (Local)" as LocalMachine {
+    artifact "source code\n(git repo)" as SourceCode
+    artifact "Maven Project\n(pom.xml)" as MavenProject
+    artifact "Application JAR\n(excusas-api-0.1.0.jar)" as JarLocal
+}
+
+' ==================== DOCKER ENVIRONMENT ====================
+node "Docker Host" as DockerHost {
+    package "Docker Network" {
+        node "Container: excusas-api" as AppContainer {
+            artifact "Dockerfile (Multi-stage)" as DockerFile
+            artifact "JRE (Alpine)" as JREAlpine
+            artifact "Spring Boot App\n(Port 8080)" as AppRuntime
+            artifact "Healthcheck" as HealthCheck
+        }
+
+        database "Container: h2-db (in-memory)" as H2Container {
+            artifact "H2 Database\n(JDBC)" as H2DB
+        }
+    }
+}
+
+' ==================== EXTERNAL ACCESS ====================
+actor "Client / API Consumer" as Client
+
+' ==================== RELATIONSHIPS ====================
+
+' Build flow
+SourceCode --> MavenProject : "mvn clean package"
+MavenProject --> JarLocal : "builds"
+
+' Dockerization
+JarLocal --> DockerFile : "copied to"
+DockerFile --> JREAlpine : "uses"
+JREAlpine --> AppRuntime : "runs"
+
+' Networking
+AppContainer --> H2Container : "connects via JDBC\n(localhost:9092)"
+Client --> AppRuntime : "HTTP requests\n(localhost:8080)"
+
+' Monitoring
+HealthCheck -.-> AppRuntime : "checks periodically"
+
+' ==================== SERVICES ====================
+
+note right of AppContainer
+    Image: openjdk:17-jdk-slim-alpine (or jre)
+    Port: 8080
+    Healthcheck: GET /api/health
+    Restart policy: unless-stopped
+end note
+
+note right of H2Container
+    Database: H2 (in-memory)
+    Connection: jdbc:h2:mem:testdb
+    Pre-loaded: data.sql (bootstrap)
+    Accessible via localhost:9092
+end note
+
+note bottom of DockerHost
+    docker-compose.yml orchestrates:
+    - excusas-api service (main app)
+    - Health monitoring
+    - Port mapping: 8080 -> 8080
+    - Shared Docker network
+end note
+
+note right of LocalMachine
+    Development workflow:
+    1. git clone / git pull
+    2. mvn clean package -DskipTests
+    3. docker-compose up
+    4. Access http://localhost:8080/swagger-ui.html
+end note
+
+@enduml

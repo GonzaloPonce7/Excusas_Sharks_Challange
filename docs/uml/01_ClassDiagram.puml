@@ -1,0 +1,335 @@
+@startuml ExcusasAPI_ClassDiagram
+!define ABSTRACT_COLOR #FFE4B5
+!define INTERFACE_COLOR #E0F0FF
+!define ENTITY_COLOR #F0FFF0
+!define DTO_COLOR #FFF8DC
+!define SERVICE_COLOR #FFE4E1
+!define CONTROLLER_COLOR #E6F3FF
+!define REPOSITORY_COLOR #F5F5F5
+
+skinparam classBackgroundColor<<entity>> ENTITY_COLOR
+skinparam classBackgroundColor<<dto>> DTO_COLOR
+skinparam classBackgroundColor<<service>> SERVICE_COLOR
+skinparam classBackgroundColor<<controller>> CONTROLLER_COLOR
+skinparam classBackgroundColor<<repository>> REPOSITORY_COLOR
+
+' ==================== ENUMS ====================
+enum TipoFragment {
+    CONTEXTO
+    CAUSA
+    CONSECUENCIA
+    RECOMENDACION
+}
+
+' ==================== ENTITIES (Domain Layer) ====================
+class Fragment <<entity>> {
+    -id: Long
+    -tipo: TipoFragment
+    -texto: String
+    -roleId: Long
+    +Fragment()
+    +getId(): Long
+    +getTipo(): TipoFragment
+    +getTexto(): String
+    +getRoleId(): Long
+}
+
+class Meme <<entity>> {
+    -id: Long
+    -texto: String
+    -url: String
+    -roleId: Long
+    -tags: String
+    +getId(): Long
+    +getTexto(): String
+    +getUrl(): String
+    +getRoleId(): Long
+    +getTags(): String
+}
+
+class Law <<entity>> {
+    -id: Long
+    -nombre: String
+    -texto: String
+    -fuente: String
+    -tags: String
+    +getId(): Long
+    +getNombre(): String
+    +getTexto(): String
+    +getFuente(): String
+    +getTags(): String
+}
+
+class Role <<entity>> {
+    -id: Long
+    -nombre: String
+    -descripcion: String
+    +getId(): Long
+    +getNombre(): String
+    +getDescripcion(): String
+}
+
+' ==================== DTOs (Transfer Layer) ====================
+class FragmentDTO <<dto>> {
+    -id: Long
+    -tipo: String
+    -texto: String
+    -roleId: Long
+    +FragmentDTO()
+    +getId(): Long
+    +getTipo(): String
+    +getTexto(): String
+}
+
+class MemeDTO <<dto>> {
+    -id: Long
+    -texto: String
+    -url: String
+    -roleId: Long
+    -tags: String
+    +getId(): Long
+    +getTexto(): String
+    +getUrl(): String
+}
+
+class LawDTO <<dto>> {
+    -id: Long
+    -nombre: String
+    -texto: String
+    -fuente: String
+    -tags: String
+    +getId(): Long
+    +getNombre(): String
+    +getTexto(): String
+}
+
+class RoleDTO <<dto>> {
+    -id: Long
+    -nombre: String
+    -descripcion: String
+    +getId(): Long
+    +getNombre(): String
+    +getDescripcion(): String
+}
+
+class ExcuseResponse <<dto>> {
+    -id: String
+    -texto: String
+    -contexto: FragmentDTO
+    -causa: FragmentDTO
+    -consecuencia: FragmentDTO
+    -recomendacion: FragmentDTO
+    -meme: MemeDTO
+    -ley: LawDTO
+    -seed: Long
+    -variante: String
+    -justificacion: String
+    +getTexto(): String
+    +getSeed(): Long
+}
+
+class HealthResponse <<dto>> {
+    -status: String
+    -timestamp: LocalDateTime
+    +getStatus(): String
+}
+
+' ==================== REPOSITORIES ====================
+interface JpaRepository {
+    +save(T): T
+    +findAll(): List<T>
+    +findById(Long): Optional<T>
+    +deleteById(Long): void
+}
+
+class FragmentRepository <<repository>> {
+    +findByTipo(TipoFragment): List<Fragment>
+    +findByTipoAndRoleId(TipoFragment, Long): List<Fragment>
+}
+
+class MemeRepository <<repository>> {
+    +findByRoleId(Long): List<Meme>
+}
+
+class LawRepository <<repository>> {
+}
+
+class RoleRepository <<repository>> {
+    +findByNombre(String): Optional<Role>
+}
+
+' ==================== SERVICES ====================
+class FragmentService <<service>> {
+    -fragmentRepository: FragmentRepository
+    +create(Fragment): FragmentDTO
+    +findAll(): List<FragmentDTO>
+    +findById(Long): Optional<FragmentDTO>
+    +findByTipo(TipoFragment): List<FragmentDTO>
+    +update(Long, Fragment): FragmentDTO
+    +deleteById(Long): void
+    -mapFragmentToDTO(Fragment): FragmentDTO
+}
+
+class MemeService <<service>> {
+    -memeRepository: MemeRepository
+    +create(Meme): MemeDTO
+    +findAll(): List<MemeDTO>
+    +findById(Long): Optional<MemeDTO>
+    +update(Long, Meme): MemeDTO
+    +deleteById(Long): void
+    -mapMemeToDTO(Meme): MemeDTO
+}
+
+class LawService <<service>> {
+    -lawRepository: LawRepository
+    +create(Law): LawDTO
+    +findAll(): List<LawDTO>
+    +findById(Long): Optional<LawDTO>
+    +update(Long, Law): LawDTO
+    +deleteById(Long): void
+    -mapLawToDTO(Law): LawDTO
+}
+
+class RoleService <<service>> {
+    -roleRepository: RoleRepository
+    +create(Role): RoleDTO
+    +findAll(): List<RoleDTO>
+    +findById(Long): Optional<RoleDTO>
+    +findByNombre(String): Optional<RoleDTO>
+    +update(Long, Role): RoleDTO
+    +deleteById(Long): void
+    -mapRoleToDTO(Role): RoleDTO
+}
+
+class ExcuseService <<service>> {
+    -fragmentRepository: FragmentRepository
+    -memeRepository: MemeRepository
+    -lawRepository: LawRepository
+    +generateRandom(Long, boolean, boolean, String): ExcuseResponse
+    +generateDaily(boolean, boolean, String): ExcuseResponse
+    +generateByRole(String, Long, boolean, boolean): ExcuseResponse
+    +generateUltra(Long, String): ExcuseResponse
+    +getRandomMeme(String): MemeDTO
+    +getRandomLaw(): LawDTO
+    -selectFragment(Random, TipoFragment, String): Fragment
+    -selectMeme(Random, String): Meme
+    -selectLaw(Random): Law
+    -generarJustificacion(Law): String
+}
+
+' ==================== CONTROLLERS ====================
+class FragmentController <<controller>> {
+    -fragmentService: FragmentService
+    +create(Fragment): ResponseEntity<FragmentDTO>
+    +getAll(String): ResponseEntity<List<FragmentDTO>>
+    +getById(Long): ResponseEntity<FragmentDTO>
+    +update(Long, Fragment): ResponseEntity<FragmentDTO>
+    +delete(Long): ResponseEntity<Void>
+}
+
+class MemeController <<controller>> {
+    -memeService: MemeService
+    +create(Meme): ResponseEntity<MemeDTO>
+    +getAll(): ResponseEntity<List<MemeDTO>>
+    +getById(Long): ResponseEntity<MemeDTO>
+    +update(Long, Meme): ResponseEntity<MemeDTO>
+    +delete(Long): ResponseEntity<Void>
+}
+
+class LawController <<controller>> {
+    -lawService: LawService
+    +create(Law): ResponseEntity<LawDTO>
+    +getAll(): ResponseEntity<List<LawDTO>>
+    +getById(Long): ResponseEntity<LawDTO>
+    +update(Long, Law): ResponseEntity<LawDTO>
+    +delete(Long): ResponseEntity<Void>
+}
+
+class RoleController <<controller>> {
+    -roleService: RoleService
+    +create(Role): ResponseEntity<RoleDTO>
+    +getAll(): ResponseEntity<List<RoleDTO>>
+    +getById(Long): ResponseEntity<RoleDTO>
+    +update(Long, Role): ResponseEntity<RoleDTO>
+    +delete(Long): ResponseEntity<Void>
+}
+
+class ExcuseController <<controller>> {
+    -excuseService: ExcuseService
+    +getRandom(Long, boolean, boolean, String): ResponseEntity<ExcuseResponse>
+    +getByRole(String, Long, boolean, boolean): ResponseEntity<ExcuseResponse>
+    +getDaily(boolean, boolean, String): ResponseEntity<ExcuseResponse>
+    +getMeme(): ResponseEntity<MemeDTO>
+    +getLaw(): ResponseEntity<LawDTO>
+    +getUltra(Long, String): ResponseEntity<ExcuseResponse>
+}
+
+class HealthController <<controller>> {
+    +getHealth(): ResponseEntity<HealthResponse>
+}
+
+' ==================== RELATIONSHIPS ====================
+' Enum usage
+Fragment "1" --> "1" TipoFragment : tiene
+
+' Repository implementations
+FragmentRepository --|> JpaRepository : implements
+MemeRepository --|> JpaRepository : implements
+LawRepository --|> JpaRepository : implements
+RoleRepository --|> JpaRepository : implements
+
+' Service uses Repository
+FragmentService --> FragmentRepository : usa
+MemeService --> MemeRepository : usa
+LawService --> LawRepository : usa
+RoleService --> RoleRepository : usa
+ExcuseService --> FragmentRepository : usa
+ExcuseService --> MemeRepository : usa
+ExcuseService --> LawRepository : usa
+
+' Service to Entity mapping
+FragmentService --> Fragment : mapea
+FragmentService --> FragmentDTO : devuelve
+MemeService --> Meme : mapea
+MemeService --> MemeDTO : devuelve
+LawService --> Law : mapea
+LawService --> LawDTO : devuelve
+RoleService --> Role : mapea
+RoleService --> RoleDTO : devuelve
+
+' ExcuseService mapeos
+ExcuseService --> ExcuseResponse : crea
+ExcuseService --> MemeDTO : devuelve
+ExcuseService --> LawDTO : devuelve
+
+' Controller uses Service
+FragmentController --> FragmentService : utiliza
+MemeController --> MemeService : utiliza
+LawController --> LawService : utiliza
+RoleController --> RoleService : utiliza
+ExcuseController --> ExcuseService : utiliza
+
+' Controller returns DTOs/Responses
+FragmentController --> FragmentDTO : retorna
+MemeController --> MemeDTO : retorna
+LawController --> LawDTO : retorna
+RoleController --> RoleDTO : retorna
+ExcuseController --> ExcuseResponse : retorna
+HealthController --> HealthResponse : retorna
+
+note right of ExcuseService
+  Core business logic
+  - Genera excusas combinando fragmentos
+  - Soporta reproducibilidad con seed
+  - Random basado en seed para determinismo
+  - Mapea entidades a DTOs
+end note
+
+note right of FragmentService
+  Gestión de fragmentos
+  - CRUD completo
+  - Búsqueda por tipo
+  - Mapeo a DTO
+end note
+
+@enduml
