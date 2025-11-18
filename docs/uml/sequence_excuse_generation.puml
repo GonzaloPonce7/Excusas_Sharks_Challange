@@ -1,0 +1,61 @@
+@startuml Excusas API - Sequence Diagram
+
+actor Client
+participant Controller as ExcuseController
+participant Service as ExcuseService
+participant Repository as FragmentRepository
+participant DB as "H2 Database"
+
+Client -> ExcuseController: GET /api/excuses/random?seed=12345&meme=true&ley=true
+activate ExcuseController
+    ExcuseController -> Service: generateRandom(seed=12345, meme=true, ley=true, rol=null)
+    activate Service
+        Service -> Service: new Random(12345)
+        
+        Service -> Repository: findByTipo(CONTEXTO)
+        activate Repository
+            Repository -> DB: SELECT * FROM fragments WHERE tipo='CONTEXTO'
+            DB --> Repository: List<Fragment>
+        deactivate Repository
+        Service -> Service: selectFragment(random, CONTEXTO)
+        Service -> Service: Fragment contexto
+        
+        Service -> Repository: findByTipo(CAUSA)
+        activate Repository
+            Repository -> DB: SELECT * FROM fragments WHERE tipo='CAUSA'
+            DB --> Repository: List<Fragment>
+        deactivate Repository
+        Service -> Service: selectFragment(random, CAUSA)
+        Service -> Service: Fragment causa
+        
+        Service -> Repository: findByTipo(CONSECUENCIA)
+        activate Repository
+            Repository -> DB: SELECT * FROM fragments WHERE tipo='CONSECUENCIA'
+            DB --> Repository: List<Fragment>
+        deactivate Repository
+        Service -> Service: selectFragment(random, CONSECUENCIA)
+        Service -> Service: Fragment consecuencia
+        
+        Service -> Repository: findByTipo(RECOMENDACION)
+        activate Repository
+            Repository -> DB: SELECT * FROM fragments WHERE tipo='RECOMENDACION'
+            DB --> Repository: List<Fragment>
+        deactivate Repository
+        Service -> Service: selectFragment(random, RECOMENDACION)
+        Service -> Service: Fragment recomendacion
+        
+        Service -> Service: String texto = construir(contexto, causa, consecuencia, recomendacion)
+        
+        Service -> Service: selectMeme(random) = meme1
+        
+        Service -> Service: selectLaw(random) = law1
+        Service -> Service: String justificacion = "Según " + law.nombre + ": " + law.texto
+        
+        Service -> Service: ExcuseResponse.builder()\n  .id(UUID)\n  .texto(texto)\n  .meme(meme1)\n  .ley(law1)\n  .justificacion(justificacion)\n  .variante("ULTRA")\n  .seed(12345)\n  .build()
+    deactivate Service
+ExcuseController -> Client: ResponseEntity.ok(ExcuseResponse)
+deactivate ExcuseController
+
+Note over Client: Respuesta JSON con:\n- Excusa combinada\n- Fragmentos individuales\n- Meme aleatorio\n- Ley + justificación\n- Seed y variante
+
+@enduml

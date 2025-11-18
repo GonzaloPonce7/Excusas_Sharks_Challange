@@ -1,0 +1,240 @@
+@startuml Excusas API - Class Diagram
+
+!define ABSTRACT abstract
+!define INTERFACE interface
+
+package "com.excusas.model" {
+    INTERFACE TipoFragment {
+        CONTEXTO
+        CAUSA
+        CONSECUENCIA
+        RECOMENDACION
+    }
+
+    class Fragment {
+        - id: Long
+        - tipo: TipoFragment
+        - texto: String
+        - roleId: Long
+    }
+
+    class Meme {
+        - id: Long
+        - texto: String
+        - url: String
+        - roleId: Long
+        - tags: String
+    }
+
+    class Law {
+        - id: Long
+        - nombre: String
+        - texto: String
+        - fuente: String
+        - tags: String
+    }
+
+    class Role {
+        - id: Long
+        - nombre: String
+        - descripcion: String
+    }
+}
+
+package "com.excusas.dto" {
+    class FragmentDTO {
+        - id: Long
+        - tipo: String
+        - texto: String
+        - roleId: Long
+    }
+
+    class MemeDTO {
+        - id: Long
+        - texto: String
+        - url: String
+        - roleId: Long
+        - tags: String
+    }
+
+    class LawDTO {
+        - id: Long
+        - nombre: String
+        - texto: String
+        - fuente: String
+        - tags: String
+    }
+
+    class RoleDTO {
+        - id: Long
+        - nombre: String
+        - descripcion: String
+    }
+
+    class ExcuseResponse {
+        - id: String
+        - texto: String
+        - contexto: FragmentDTO
+        - causa: FragmentDTO
+        - consecuencia: FragmentDTO
+        - recomendacion: FragmentDTO
+        - meme: MemeDTO
+        - ley: LawDTO
+        - seed: Long
+        - variante: String
+        - justificacion: String
+    }
+
+    class HealthResponse {
+        - status: String
+        - message: String
+        - timestamp: Long
+    }
+}
+
+package "com.excusas.repository" {
+    INTERFACE FragmentRepository
+    INTERFACE MemeRepository
+    INTERFACE LawRepository
+    INTERFACE RoleRepository
+}
+
+package "com.excusas.service" {
+    class FragmentService {
+        - fragmentRepository: FragmentRepository
+        + create(Fragment): FragmentDTO
+        + findAll(): List<FragmentDTO>
+        + findByTipo(TipoFragment): List<FragmentDTO>
+        + findById(Long): Optional<FragmentDTO>
+        + update(Long, Fragment): FragmentDTO
+        + deleteById(Long): void
+    }
+
+    class MemeService {
+        - memeRepository: MemeRepository
+        + create(Meme): MemeDTO
+        + findAll(): List<MemeDTO>
+        + findByRoleId(Long): List<MemeDTO>
+        + findById(Long): Optional<MemeDTO>
+        + update(Long, Meme): MemeDTO
+        + deleteById(Long): void
+    }
+
+    class LawService {
+        - lawRepository: LawRepository
+        + create(Law): LawDTO
+        + findAll(): List<LawDTO>
+        + findById(Long): Optional<LawDTO>
+        + update(Long, Law): LawDTO
+        + deleteById(Long): void
+    }
+
+    class RoleService {
+        - roleRepository: RoleRepository
+        + create(Role): RoleDTO
+        + findAll(): List<RoleDTO>
+        + findById(Long): Optional<RoleDTO>
+        + findByNombre(String): Optional<RoleDTO>
+        + update(Long, Role): RoleDTO
+        + deleteById(Long): void
+    }
+
+    class ExcuseService {
+        - fragmentRepository: FragmentRepository
+        - memeRepository: MemeRepository
+        - lawRepository: LawRepository
+        + generateRandom(seed, conMeme, conLey, rol): ExcuseResponse
+        + generateDaily(conMeme, conLey, rol): ExcuseResponse
+        + generateByRole(rol, seed, conMeme, conLey): ExcuseResponse
+        + generateUltra(seed, rol): ExcuseResponse
+        + getRandomMeme(rol): MemeDTO
+        + getRandomLaw(): LawDTO
+        - selectFragment(Random, TipoFragment, String): Fragment
+        - selectMeme(Random, String): Meme
+        - selectLaw(Random): Law
+        - generarJustificacion(Law): String
+    }
+}
+
+package "com.excusas.controller" {
+    class FragmentController {
+        - fragmentService: FragmentService
+        + create(Fragment): ResponseEntity<FragmentDTO>
+        + getAll(tipo): ResponseEntity<List<FragmentDTO>>
+        + getById(id): ResponseEntity<FragmentDTO>
+        + update(id, Fragment): ResponseEntity<FragmentDTO>
+        + delete(id): ResponseEntity<Void>
+    }
+
+    class MemeController {
+        - memeService: MemeService
+        + create(Meme): ResponseEntity<MemeDTO>
+        + getAll(): ResponseEntity<List<MemeDTO>>
+        + getById(id): ResponseEntity<MemeDTO>
+        + update(id, Meme): ResponseEntity<MemeDTO>
+        + delete(id): ResponseEntity<Void>
+    }
+
+    class LawController {
+        - lawService: LawService
+        + create(Law): ResponseEntity<LawDTO>
+        + getAll(): ResponseEntity<List<LawDTO>>
+        + getById(id): ResponseEntity<LawDTO>
+        + update(id, Law): ResponseEntity<LawDTO>
+        + delete(id): ResponseEntity<Void>
+    }
+
+    class RoleController {
+        - roleService: RoleService
+        + create(Role): ResponseEntity<RoleDTO>
+        + getAll(): ResponseEntity<List<RoleDTO>>
+        + getById(id): ResponseEntity<RoleDTO>
+        + getByNombre(nombre): ResponseEntity<RoleDTO>
+        + update(id, Role): ResponseEntity<RoleDTO>
+        + delete(id): ResponseEntity<Void>
+    }
+
+    class ExcuseController {
+        - excuseService: ExcuseService
+        + getRandom(seed, meme, ley, rol): ResponseEntity<ExcuseResponse>
+        + getByRole(rol, seed, meme, ley): ResponseEntity<ExcuseResponse>
+        + getDaily(meme, ley, rol): ResponseEntity<ExcuseResponse>
+        + getMeme(): ResponseEntity<MemeDTO>
+        + getLaw(): ResponseEntity<LawDTO>
+        + getUltra(seed, rol): ResponseEntity<ExcuseResponse>
+    }
+
+    class HealthController {
+        + health(): ResponseEntity<HealthResponse>
+    }
+}
+
+' Relaciones
+Fragment --> TipoFragment
+FragmentDTO --> Fragment : mapea
+MemeDTO --> Meme : mapea
+LawDTO --> Law : mapea
+RoleDTO --> Role : mapea
+ExcuseResponse --> FragmentDTO
+ExcuseResponse --> MemeDTO
+ExcuseResponse --> LawDTO
+
+FragmentService --> FragmentRepository
+MemeService --> MemeRepository
+LawService --> LawRepository
+RoleService --> RoleRepository
+
+ExcuseService --> FragmentRepository
+ExcuseService --> MemeRepository
+ExcuseService --> LawRepository
+ExcuseService --> Fragment
+ExcuseService --> Meme
+ExcuseService --> Law
+
+FragmentController --> FragmentService
+MemeController --> MemeService
+LawController --> LawService
+RoleController --> RoleService
+ExcuseController --> ExcuseService
+
+@enduml
