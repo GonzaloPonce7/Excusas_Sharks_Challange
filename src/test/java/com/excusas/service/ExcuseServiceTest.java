@@ -3,8 +3,6 @@ package com.excusas.service;
 import com.excusas.dto.ExcuseResponse;
 import com.excusas.model.Fragment;
 import com.excusas.model.Fragment.TipoFragment;
-import com.excusas.model.Law;
-import com.excusas.model.Meme;
 import com.excusas.repository.FragmentRepository;
 import com.excusas.repository.LawRepository;
 import com.excusas.repository.MemeRepository;
