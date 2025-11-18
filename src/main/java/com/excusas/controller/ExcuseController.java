@@ -1,7 +1,6 @@
 package com.excusas.controller;
 
 import com.excusas.dto.ExcuseResponse;
-import com.excusas.dto.HealthResponse;
 import com.excusas.dto.LawDTO;
 import com.excusas.dto.MemeDTO;
 import com.excusas.service.ExcuseService;
