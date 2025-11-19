@@ -215,3 +215,24 @@ Todos los endpoints tienen @Operation y @Parameter para documentación automáti
 - README y PlantUML completos
 
 **Estado**: Ready to build and test! 🚀
+
+### Push al remoto
+
+Anteriormente intenté hacer push del commit al remoto `origin` y el intento inicial falló porque no había un `origin` configurado localmente. El usuario proporcionó la URL remota y procedí a configurar el remote y realizar el push.
+
+Registro de push realizado (2025-11-19):
+
+- Remote configurado: `https://github.com/GonzaloPonce7/Excusas_Sharks_Challange.git`
+- Rama local: `master`
+- Commits empujados (ejemplos relevantes en el historial local):
+  - `2b65697` — chore: add controller/service tests, update chat_history, fix pom spotbugs version, add hexagonal plan
+  - `213837d` — feat(hex): add Law port, use-case and adapter + unit test
+- Resultado del push:
+  - Remote: origin  https://github.com/GonzaloPonce7/Excusas_Sharks_Challange.git (fetch)
+  - Remote: origin  https://github.com/GonzaloPonce7/Excusas_Sharks_Challange.git (push)
+  - Push output: * [new branch]      HEAD -> master
+  - Seguimiento: branch 'master' set up to track 'origin/master'.
+
+Acción realizada: añadí el remote `origin` con la URL indicada por el usuario y ejecuté `git push -u origin HEAD` desde la rama `master`. El push finalizó con éxito y la rama remota quedó configurada.
+
+Fecha: 2025-11-19
